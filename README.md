@@ -22,7 +22,7 @@ With the wisdom of wizards and some help from AI, it automatically detects priva
 ## 🧪 How It Works
 
 1. Visit a website — Gandalf scans for Privacy Policy or Terms of Service links  
-2. Documents are analyzed using an AI model (powered by OpenAI)  
+2. Documents are analyzed using an AI model (OpenAI, Groq or NVIDIA)  
 3. A subtle alert pops up when results are ready  
 4. Click the alert to reveal the full verdict:  
    - Letter grade  
@@ -58,7 +58,7 @@ With the wisdom of wizards and some help from AI, it automatically detects priva
 
 - **Frontend**: HTML, CSS, JavaScript  
 - **Backend**: Node.js with Express  
-- **AI Integration**: OpenAI API (GPT-based analysis)  
+- **AI Integration**: Any OpenAI-compatible API (OpenAI, Groq, NVIDIA)  
 - **Privacy**: All analysis is done in-session; no data is stored or shared
 
 ---
@@ -75,9 +75,12 @@ With the wisdom of wizards and some help from AI, it automatically detects priva
    cd backend
    npm install
    ```
-2. Create `backend/.env` (copy `backend/.env.example`) and set your OpenAI key:
+2. Create `backend/.env` (copy `backend/.env.example`), pick a provider and set its key.
+   OpenAI, Groq and NVIDIA are supported:
    ```
-   OPENAI_KEY=sk-...
+   AI_PROVIDER=groq          # openai | groq | nvidia
+   GROQ_API_KEY=gsk_...      # or OPENAI_KEY / NVIDIA_API_KEY
+   # AI_MODEL=...            # optional model override
    ```
 3. Run the backend server (listens on http://localhost:3000):
    ```bash

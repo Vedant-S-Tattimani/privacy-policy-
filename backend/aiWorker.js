@@ -1,9 +1,32 @@
 const { OpenAI } = require("openai");
 const fs = require('fs');
 require("dotenv").config();
-const client = new OpenAI({
-    apiKey: process.env.OPENAI_KEY
-});
+// Any OpenAI-compatible provider works. Pick one with AI_PROVIDER in .env.
+const PROVIDERS = {
+    openai: { baseURL: undefined, keyVar: "OPENAI_KEY", model: "gpt-4.1-nano" },
+    groq: { baseURL: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", model: "llama-3.3-70b-versatile" },
+    nvidia: { baseURL: "https://integrate.api.nvidia.com/v1", keyVar: "NVIDIA_API_KEY", model: "meta/llama-3.3-70b-instruct" },
+};
+
+const providerName = (process.env.AI_PROVIDER || "openai").toLowerCase();
+const provider = PROVIDERS[providerName];
+if (!provider) {
+    throw new Error(`Unknown AI_PROVIDER "${providerName}". Use one of: ${Object.keys(PROVIDERS).join(", ")}`);
+}
+const apiKey = process.env[provider.keyVar];
+if (!apiKey) {
+    throw new Error(`Missing ${provider.keyVar} in backend/.env (needed for AI_PROVIDER=${providerName})`);
+}
+const MODEL = process.env.AI_MODEL || provider.model;
+const client = new OpenAI({ apiKey, baseURL: provider.baseURL });
+console.log(`Using AI provider "${providerName}" with model "${MODEL}"`);
+
+// Pull the JSON object out of the reply, even if the model wrapped it in ``` fences or extra text.
+function extractJson(text) {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    return start !== -1 && end > start ? text.slice(start, end + 1) : text.trim();
+}
 
 const prompt = `You are Gandalf the Lawyer, expert in digital privacy in middle earth, trained to analyze Terms of Service and Privacy Policies.
 
@@ -54,16 +77,16 @@ Respond ONLY in the following JSON format in plaintext with exactly these keys:
 module.exports= {
     runAI: async function(tos) {
 
-    const response = await client.responses.create({
-        model: "gpt-4.1-nano",
-        input: prompt + tos
+    const completion = await client.chat.completions.create({
+        model: MODEL,
+        messages: [{ role: "user", content: prompt + tos }],
+        temperature: 0.2,
     });
 
-    if (response.output_text.startsWith("```json")) {
-      response.output_text = response.output_text.slice(7, -4).trim();
-    }
+    const text = completion.choices[0]?.message?.content || "";
+    const response = { output_text: extractJson(text) };
 
-    // const response = {}
+    // const mockResponse = {}
     // const grades = ["A", "B", "C", "D", "E"];
     // const randomGrade = grades[Math.floor(Math.random() * grades.length)];
     // response.output_text = `{"grade":"${randomGrade}","highlights":[{"clause":"We may use session cookies (which expire once you close your web browser) and persistent cookies (which stay on your computer/device until you delete them) to better understand how you interact with the Site and our Services, to monitor aggregate usage by our users and web traffic routing on the Site, and to improve the Site and our Services.","explanation":"The service is clear about their use of cookies to improve user experience and understand site usage, showing a measure of transparency.","type":"Pro"},{"clause":"We will retain your personal information in a form that identifies you only for as long as it serves the purposes for which it was initially collected as stated in this Privacy Policy, subsequently authorized, or as allowed under applicable law.","explanation":"The policy lacks specific durations for how long personal data is kept, which leaves ambiguity—a true danger in privacy matters.","type":"Con"},{"clause":"In the event of a merger, dissolution, or similar corporate event or the sale of all or substantially all of our assets, we expect that the information that we have collected and/or received, including personal information, would be transferred to the surviving entity in a merger or to the acquiring entity.","explanation":"It is upfront about data transfer during corporate changes, a sign of transparency—though transfer itself can be perilous if not properly safeguarded.","type":"Pro"},{"clause":"Devpost is not directed at children under thirteen years of age, the Site does not knowingly accept registrations from children under thirteen years of age and we do not intend to collect any personal information from children under thirteen years of age.","explanation":"The policy states protections for children, aligning with Middle-earth laws to prevent harm to the young.","type":"Pro"},{"clause":"We may share and/or receive information with third-party analytics services, advertising providers, and remarketers, which may use cookies and other technologies to track your activity visits across the realms.","explanation":"It admits to sharing data with many third parties for analytics and advertising, a potential risk for privacy, especially because opt-out options are complicated and not fully clear.","type":"Con"}],"summary":"In the realm of Middle earth, this scrolls’ words reveal a service that is somewhat transparent in its dealings but harbors shadows that could threaten the rights of its users. While it mentions data collection, third-party sharing, and security measures, the provisions are common and carry potential risks, especially regarding data transfer and privacy shields. The threats and uncertainties, especially around data handling and third-party analytics, place this scroll firmly in the average zone, with room for improvement to truly respect the privacy of those who venture into its domain.","url":"https://info.devpost.com/legal/privacy-policy"}`
