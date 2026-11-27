@@ -5,7 +5,9 @@ require("dotenv").config();
 const PROVIDERS = {
     openai: { baseURL: undefined, keyVar: "OPENAI_KEY", model: "gpt-4.1-nano" },
     groq: { baseURL: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", model: "llama-3.3-70b-versatile" },
-    nvidia: { baseURL: "https://integrate.api.nvidia.com/v1", keyVar: "NVIDIA_API_KEY", model: "meta/llama-3.3-70b-instruct" },
+    // Thinking is turned off: with it on, a single policy takes ~2 minutes.
+    nvidia: { baseURL: "https://integrate.api.nvidia.com/v1", keyVar: "NVIDIA_API_KEY", model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+              extra: { chat_template_kwargs: { enable_thinking: false } } },
 };
 
 const providerName = (process.env.AI_PROVIDER || "openai").toLowerCase();
@@ -81,6 +83,7 @@ module.exports= {
         model: MODEL,
         messages: [{ role: "user", content: prompt + tos }],
         temperature: 0.2,
+        ...(provider.extra || {}),
     });
 
     const text = completion.choices[0]?.message?.content || "";
